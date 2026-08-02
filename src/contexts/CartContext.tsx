@@ -120,8 +120,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const discount = promoCode
     ? promoCode.discount_type === 'percentage'
-      ? Math.round((subtotal * promoCode.discount_amount) / 100)
-      : promoCode.discount_amount
+      ? Math.round((subtotal * Math.abs(promoCode.discount_amount)) / 100)
+      : Math.abs(promoCode.discount_amount)
     : 0;
 
   const total = Math.max(0, subtotal - discount + deliveryCharges);
