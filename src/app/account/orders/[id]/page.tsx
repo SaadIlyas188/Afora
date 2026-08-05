@@ -3,12 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import type { Order } from '@/types';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
+import StarRating from '@/components/ui/StarRating';
 import { motion } from 'framer-motion';
-import { Check, Package, Truck, Home, Clock, XCircle, RefreshCw } from 'lucide-react';
+import { Check, Package, Truck, Home, Clock, XCircle, RefreshCw, Star } from 'lucide-react';
+import { toast } from 'sonner';
 
 const STATUS_CONFIG: Record<string, { icon: React.ElementType; label: string; color: string; bg: string; message: string }> = {
   pending:    { icon: Clock,    label: 'Pending',    color: 'text-yellow-600', bg: 'bg-yellow-50',  message: 'Your order has been received and is awaiting confirmation.' },
@@ -23,9 +27,17 @@ const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
 
 export default function OrderDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [courierLabel, setCourierLabel] = useState<string | null>(null);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [ratingProductId, setRatingProductId] = useState<string | null>(null);
+  const [ratingProductName, setRatingProductName] = useState<string>('');
+  const [rating, setRating] = useState(0);
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewDesc, setReviewDesc] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -67,6 +79,42 @@ export default function OrderDetailPage() {
   const currentStatusIndex = TRACK_STEPS.indexOf(order.status as typeof TRACK_STEPS[number]);
   const isCancelled = order.status === 'cancelled';
   const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
+
+  const handleOpenRatingModal = (productId: string, productName: string) => {
+    setRatingProductId(productId);
+    setRatingProductName(productName);
+    setRating(0);
+    setReviewTitle('');
+    setReviewDesc('');
+    setShowRatingModal(true);
+  };
+
+  const handleSubmitRating = async () => {
+    if (!user || !ratingProductId || rating === 0) {
+      toast.error('Please provide a rating');
+      return;
+    }
+
+    setSubmittingReview(true);
+    const supabase = createClient();
+
+    const { error } = await supabase.from('reviews').insert({
+      user_id: user.id,
+      product_id: ratingProductId,
+      order_id: order!.id,
+      rating,
+      title: reviewTitle || null,
+      description: reviewDesc || null,
+    });
+
+    if (error) {
+      toast.error(error.message.includes('duplicate') ? 'You have already reviewed this product.' : 'Failed to submit review.');
+    } else {
+      toast.success('Review submitted! It will appear after approval.');
+      setShowRatingModal(false);
+    }
+    setSubmittingReview(false);
+  };
 
   return (
     <div className="min-h-screen max-w-3xl mx-auto px-4 md:px-8 py-8 md:py-12 pb-24 md:pb-12">
@@ -161,12 +209,24 @@ export default function OrderDetailPage() {
 
           <div className="space-y-2 mb-4">
             {order.items?.map((item) => (
-              <div key={item.id} className="flex justify-between text-sm py-2 border-b border-gold-50 last:border-0">
-                <div>
+              <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm py-2 border-b border-gold-50 last:border-0">
+                <div className="flex-1 min-w-0">
                   <p className="font-medium">{item.product_name}</p>
                   <p className="text-xs text-muted">Qty: {item.quantity} × {formatPrice(item.unit_price)}</p>
                 </div>
-                <p className="font-medium">{formatPrice(item.total_price)}</p>
+                <div className="flex items-center gap-3">
+                  <p className="font-medium whitespace-nowrap">{formatPrice(item.total_price)}</p>
+                  {order.status === 'delivered' && item.product_id && (
+                    <button
+                      onClick={() => handleOpenRatingModal(item.product_id!, item.product_name)}
+                      className="text-xs bg-gold-100 hover:bg-gold-200 text-foreground px-3 py-1.5 flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    >
+                      <Star size={12} />
+                      <span className="hidden sm:inline">Rate Product</span>
+                      <span className="sm:hidden">Rate</span>
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -210,6 +270,44 @@ export default function OrderDetailPage() {
           </Button>
         </Link>
       </motion.div>
+
+      {/* Rating Modal */}
+      <Modal isOpen={showRatingModal} onClose={() => setShowRatingModal(false)} title={`Rate: ${ratingProductName}`}>
+        <div className="space-y-4 p-1">
+          <div>
+            <label className="text-sm text-muted font-body font-light block mb-2">Your Rating *</label>
+            <StarRating rating={rating} interactive onChange={setRating} size={28} />
+          </div>
+          <div>
+            <label className="text-sm text-muted font-body font-light block mb-1.5">Review Title (optional)</label>
+            <input
+              type="text"
+              placeholder="Summarize your experience"
+              value={reviewTitle}
+              onChange={(e) => setReviewTitle(e.target.value)}
+              className="w-full border border-gold-200/40 px-4 py-2.5 text-sm focus:outline-none focus:border-gold-300"
+            />
+          </div>
+          <div>
+            <label className="text-sm text-muted font-body font-light block mb-1.5">Review (optional)</label>
+            <textarea
+              placeholder="Share your thoughts about this product..."
+              value={reviewDesc}
+              onChange={(e) => setReviewDesc(e.target.value)}
+              rows={4}
+              className="w-full border border-gold-200/40 px-4 py-2.5 text-sm focus:outline-none focus:border-gold-300 resize-none"
+            />
+          </div>
+          <div className="flex gap-3 pt-2">
+            <Button onClick={handleSubmitRating} loading={submittingReview} disabled={rating === 0} className="flex-1">
+              Submit Review
+            </Button>
+            <Button variant="outline" onClick={() => setShowRatingModal(false)} className="flex-1">
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

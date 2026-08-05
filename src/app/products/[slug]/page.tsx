@@ -90,10 +90,16 @@ export default function ProductDetailPage() {
   };
 
   const handleSubmitReview = async () => {
-    if (!user || !product || reviewRating === 0) {
+    if (!user || !product) {
+      toast.error('Please log in to review this product');
+      return;
+    }
+
+    if (reviewRating === 0) {
       toast.error('Please provide a rating');
       return;
     }
+
     setSubmittingReview(true);
     const supabase = createClient();
 
@@ -108,7 +114,7 @@ export default function ProductDetailPage() {
       });
 
     if (!orderData || orderData.length === 0) {
-      toast.error('You can only review products you have purchased and received.');
+      toast.error('You haven\'t purchased this product yet. Only verified buyers can leave reviews.');
       setSubmittingReview(false);
       return;
     }
@@ -336,7 +342,7 @@ export default function ProductDetailPage() {
           )}
 
           {/* Write Review */}
-          {user && (
+          {user ? (
             <div className="border border-gold-200/40 p-6 max-w-lg">
               <h3 className="font-heading font-light tracking-wide mb-4">Write a Review</h3>
               <div className="space-y-4">
@@ -366,6 +372,14 @@ export default function ProductDetailPage() {
                   Submit Review
                 </Button>
               </div>
+            </div>
+          ) : (
+            <div className="border border-gold-200/40 p-6 max-w-lg bg-cream-50">
+              <h3 className="font-heading font-light tracking-wide mb-2">Write a Review</h3>
+              <p className="text-sm text-muted font-body mb-4">Please log in to review this product.</p>
+              <Link href="/auth/login">
+                <Button variant="outline" size="sm">Sign In</Button>
+              </Link>
             </div>
           )}
         </AnimatedSection>
