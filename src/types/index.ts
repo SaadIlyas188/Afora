@@ -156,6 +156,7 @@ export interface Review {
   created_at: string;
   profile?: Profile;
   product?: Product;
+  order?: { first_name: string; last_name: string };
 }
 
 export interface WishlistItem {
