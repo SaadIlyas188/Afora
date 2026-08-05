@@ -331,9 +331,14 @@ export default function ProductDetailPage() {
                   </div>
                   {review.title && <h4 className="font-heading font-light tracking-wide text-sm mb-1">{review.title}</h4>}
                   {review.description && <p className="font-body text-muted font-light text-sm">{review.description}</p>}
-                  <p className="text-xs text-muted mt-2">
-                    {review.profile?.first_name || 'Customer'}
-                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <p className="text-xs text-muted">
+                      {review.profile?.first_name || 'Customer'}
+                    </p>
+                    <span className="text-[9px] font-body font-medium tracking-wider uppercase text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                      Verified User
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
