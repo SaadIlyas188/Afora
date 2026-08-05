@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
           // Load reviews
           supabase
             .from('reviews')
-            .select('*, profile:profiles(*), order:orders(first_name,last_name)')
+            .select('*, order:orders(first_name,last_name)')
             .eq('product_id', data.id)
             .eq('is_approved', true)
             .order('created_at', { ascending: false })
@@ -333,9 +333,7 @@ export default function ProductDetailPage() {
                   {review.description && <p className="font-body text-muted font-light text-sm">{review.description}</p>}
                   <div className="flex items-center gap-2 mt-2">
                     <p className="text-xs text-muted">
-                      {(review.profile?.first_name && review.profile.first_name !== 'Admin')
-                        ? review.profile.first_name
-                        : (review as any).order?.first_name || 'Customer'}
+                      {review.order?.first_name || 'Customer'}
                     </p>
                     <span className="text-[9px] font-body font-medium tracking-wider uppercase text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
                       Verified User
