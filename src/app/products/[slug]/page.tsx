@@ -32,6 +32,8 @@ export default function ProductDetailPage() {
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewDesc, setReviewDesc] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
+  const [expandedReviews, setExpandedReviews] = useState<Set<string>>(new Set());
 
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
@@ -320,28 +322,69 @@ export default function ProductDetailPage() {
           </div>
 
           {reviews.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 mb-8">
-              {reviews.map((review) => (
-                <div key={review.id} className="border border-gold-200/40 p-5">
-                  <div className="flex items-center justify-between mb-2">
-                    <StarRating rating={review.rating} size={14} />
-                    <span className="text-xs text-muted font-body font-light">
-                      {new Date(review.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                  {review.title && <h4 className="font-heading font-light tracking-wide text-sm mb-1">{review.title}</h4>}
-                  {review.description && <p className="font-body text-muted font-light text-sm">{review.description}</p>}
-                  <div className="flex items-center gap-2 mt-2">
-                    <p className="text-xs text-muted">
-                      {review.order?.first_name || 'Customer'}
-                    </p>
-                    <span className="text-[9px] font-body font-medium tracking-wider uppercase text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                      Verified User
-                    </span>
-                  </div>
+            <>
+              <div className="grid gap-4 md:grid-cols-2 mb-6">
+                {(showAllReviews ? reviews : reviews.slice(0, 4)).map((review) => {
+                  const isExpanded = expandedReviews.has(review.id);
+                  const maxLength = 150;
+                  const needsTruncation = review.description && review.description.length > maxLength;
+                  const displayText = needsTruncation && !isExpanded
+                    ? (review.description?.slice(0, maxLength) || '') + '...'
+                    : review.description;
+
+                  return (
+                    <div key={review.id} className="border border-gold-200/40 p-5">
+                      <div className="flex items-center justify-between mb-2">
+                        <StarRating rating={review.rating} size={14} />
+                        <span className="text-xs text-muted font-body font-light">
+                          {new Date(review.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {review.title && <h4 className="font-heading font-light tracking-wide text-sm mb-1">{review.title}</h4>}
+                      {review.description && (
+                        <div>
+                          <p className="font-body text-muted font-light text-sm">{displayText}</p>
+                          {needsTruncation && (
+                            <button
+                              onClick={() => {
+                                const newExpanded = new Set(expandedReviews);
+                                if (isExpanded) {
+                                  newExpanded.delete(review.id);
+                                } else {
+                                  newExpanded.add(review.id);
+                                }
+                                setExpandedReviews(newExpanded);
+                              }}
+                              className="text-xs text-foreground hover:text-gold-500 mt-1 font-medium transition-colors"
+                            >
+                              {isExpanded ? 'See less' : 'See more'}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 mt-2">
+                        <p className="text-xs text-muted">
+                          {review.order?.first_name || 'Customer'}
+                        </p>
+                        <span className="text-[9px] font-body font-medium tracking-wider uppercase text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                          Verified User
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {reviews.length > 4 && !showAllReviews && (
+                <div className="text-center mb-8">
+                  <button
+                    onClick={() => setShowAllReviews(true)}
+                    className="border border-gold-200/40 hover:border-foreground hover:bg-gold-50 px-6 py-2.5 text-sm font-body font-medium transition-all"
+                  >
+                    View All {reviews.length} Reviews
+                  </button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           ) : (
             <p className="font-body text-muted font-light mb-8">No reviews yet. Be the first to share your experience.</p>
           )}
