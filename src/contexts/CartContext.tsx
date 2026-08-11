@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import type { CartItem, AppliedPromo } from '@/types';
 import { createClient } from '@/lib/supabase/client';
+import { trackAddToCart } from '@/lib/meta-pixel';
 import { toast } from 'sonner';
 
 interface CartContextType {
@@ -85,6 +86,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prev, { ...item, quantity }];
     });
     toast.success(`${item.name} added to cart`);
+    trackAddToCart({
+      content_name: item.name,
+      content_ids: [item.id],
+      content_type: item.type,
+      value: item.price * quantity,
+      currency: 'PKR',
+    });
   }, []);
 
   const removeFromCart = useCallback((id: string) => {

@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import { MapPin, Package, CreditCard, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { trackInitiateCheckout } from '@/lib/meta-pixel';
 
 export default function CheckoutPage() {
   const { items, subtotal, deliveryCharges, discount, total, promoCode, clearCart } = useCart();
@@ -78,6 +79,18 @@ export default function CheckoutPage() {
         });
     }
   }, [profile, user]);
+
+  // Track InitiateCheckout when user reaches checkout
+  useEffect(() => {
+    if (items.length === 0) return;
+    trackInitiateCheckout({
+      content_ids: items.map((i) => i.id),
+      content_type: items.some((i) => i.type === 'bundle') ? 'bundle' : 'product',
+      value: total,
+      currency: 'PKR',
+      num_items: items.reduce((sum, i) => sum + i.quantity, 0),
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleChange = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));

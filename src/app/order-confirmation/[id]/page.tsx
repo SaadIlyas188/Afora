@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import type { Order } from '@/types';
 import { formatPrice } from '@/lib/utils';
+import { trackPurchase } from '@/lib/meta-pixel';
 import Button from '@/components/ui/Button';
 
 export default function OrderConfirmationPage() {
@@ -45,6 +46,18 @@ export default function OrderConfirmationPage() {
         }
       });
   }, [id]);
+
+  // Track Purchase after order loads
+  useEffect(() => {
+    if (!order) return;
+    trackPurchase({
+      content_ids: (order.items || []).map((i: any) => i.product_id || i.bundle_id || ''),
+      content_type: 'product',
+      value: order.total,
+      currency: 'PKR',
+      content_name: order.order_number,
+    });
+  }, [order]);
 
   if (failed) {
     return (
