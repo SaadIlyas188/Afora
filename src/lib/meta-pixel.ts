@@ -4,9 +4,35 @@ declare global {
   }
 }
 
-function fbq(...args: unknown[]) {
+const eventQueue: Array<() => void> = [];
+let flushed = false;
+
+function flushQueue() {
+  if (flushed) return;
+  flushed = true;
+  eventQueue.forEach((fn) => fn());
+  eventQueue.length = 0;
+}
+
+if (typeof window !== 'undefined') {
+  const check = setInterval(() => {
+    if (typeof window.fbq === 'function') {
+      clearInterval(check);
+      flushQueue();
+    }
+  }, 50);
+  setTimeout(() => clearInterval(check), 5000);
+}
+
+function fire(...args: unknown[]) {
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
     window.fbq(...args);
+  } else {
+    eventQueue.push(() => {
+      if (typeof window.fbq === 'function') {
+        window.fbq(...args);
+      }
+    });
   }
 }
 
@@ -17,7 +43,7 @@ export function trackAddToCart(params: {
   value: number;
   currency: string;
 }) {
-  fbq('track', 'AddToCart', params);
+  fire('track', 'AddToCart', params);
 }
 
 export function trackInitiateCheckout(params: {
@@ -27,7 +53,7 @@ export function trackInitiateCheckout(params: {
   currency: string;
   num_items: number;
 }) {
-  fbq('track', 'InitiateCheckout', params);
+  fire('track', 'InitiateCheckout', params);
 }
 
 export function trackPurchase(params: {
@@ -37,5 +63,5 @@ export function trackPurchase(params: {
   currency: string;
   content_name: string;
 }) {
-  fbq('track', 'Purchase', params);
+  fire('track', 'Purchase', params);
 }
