@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { formatPrice } from '@/lib/utils';
-import { ShoppingCart, Package, Users, DollarSign, TrendingUp, Clock } from 'lucide-react';
+import { ShoppingCart, Package, Users, DollarSign, TrendingUp, Clock, Eye, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import ViewsChart from '@/components/admin/ViewsChart';
+import { fetchAnalytics, getRangeDates, type AnalyticsData } from '@/lib/adminAnalytics';
 
 interface Stats {
   totalOrders: number;
@@ -19,6 +22,14 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats>({ totalOrders: 0, totalRevenue: 0, totalUsers: 0, totalProducts: 0, pendingOrders: 0, todayOrders: 0 });
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAnalytics(getRangeDates('7d'))
+      .then(setAnalytics)
+      .finally(() => setAnalyticsLoading(false));
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -49,6 +60,10 @@ export default function AdminDashboard() {
     });
   }, []);
 
+  const todayViews = analytics?.byDay[analytics.byDay.length - 1]?.day === new Date().toISOString().split('T')[0]
+    ? analytics.byDay[analytics.byDay.length - 1].views
+    : 0;
+
   const cards = [
     { icon: DollarSign, label: 'Total Revenue', value: formatPrice(stats.totalRevenue) },
     { icon: ShoppingCart, label: 'Total Orders', value: stats.totalOrders },
@@ -56,15 +71,16 @@ export default function AdminDashboard() {
     { icon: TrendingUp, label: 'Today\'s Orders', value: stats.todayOrders },
     { icon: Users, label: 'Customers', value: stats.totalUsers },
     { icon: Package, label: 'Products', value: stats.totalProducts },
+    { icon: Eye, label: 'Views Today', value: analyticsLoading ? '—' : todayViews },
   ];
 
   return (
     <div>
       <h1 className="text-2xl font-light tracking-wide font-heading mb-6">Dashboard</h1>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {loading
-          ? Array.from({ length: 6 }).map((_, i) => (
+          ? Array.from({ length: 7 }).map((_, i) => (
               <div key={i} className="bg-white p-4 md:p-5 shadow-sm border border-gold-50 animate-pulse">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-gold-50" />
@@ -89,6 +105,21 @@ export default function AdminDashboard() {
               </motion.div>
             ))
         }
+      </div>
+
+      {/* Website Views */}
+      <div className="bg-white shadow-sm border border-gold-50 p-4 md:p-5 mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-medium">Website Views · Last 7 Days</h2>
+          <Link href="/admin/analytics" className="flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors">
+            Full analytics <ArrowRight size={12} />
+          </Link>
+        </div>
+        {analyticsLoading ? (
+          <div className="h-56 rounded bg-gold-50 animate-pulse" />
+        ) : (
+          <ViewsChart data={analytics?.byDay || []} />
+        )}
       </div>
 
       {/* Recent Orders */}

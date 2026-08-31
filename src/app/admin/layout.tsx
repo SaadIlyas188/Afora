@@ -2,10 +2,11 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Package, FolderOpen, Layers, ShoppingCart, Users, Star, Ticket, HelpCircle, Settings, ArrowLeft } from 'lucide-react';
+import { LayoutDashboard, Package, FolderOpen, Layers, ShoppingCart, Users, Star, Ticket, HelpCircle, Settings, ArrowLeft, BarChart3 } from 'lucide-react';
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', href: '/admin' },
+  { icon: BarChart3, label: 'Analytics', href: '/admin/analytics' },
   { icon: Package, label: 'Products', href: '/admin/products' },
   { icon: FolderOpen, label: 'Categories', href: '/admin/categories' },
   { icon: Layers, label: 'Bundles', href: '/admin/bundles' },

@@ -15,6 +15,7 @@ import Navbar from "@/components/layout/Navbar";
 import MobileNav from "@/components/layout/MobileNav";
 import Footer from "@/components/layout/Footer";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
+import ViewTracker from "@/components/analytics/ViewTracker";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -86,6 +87,7 @@ export default function RootLayout({
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
+              <ViewTracker />
               <AnnouncementBar />
               <Navbar />
               <main className="flex-1">{children}</main>
